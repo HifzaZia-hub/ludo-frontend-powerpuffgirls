@@ -95,6 +95,27 @@ describe("eventToMessage", () => {
     expect(say("TURN_FORFEITED")).toBe("Three 6s in a row — Rida's turn is over.");
   });
 
+  describe("a new turn", () => {
+    const hamzasTurn = () => after({}, { turn: { ...ridasTurn().turn, activePlayerId: "p2" } });
+
+    it("says whose turn it is now, so everyone knows", () => {
+      expect(say("TURN_CHANGED", hamzasTurn())).toBe("Hamza's turn to roll the dice.");
+    });
+
+    it("says \"your turn\" to the player whose turn it is", () => {
+      expect(eventToMessage(event("TURN_CHANGED"), ridasTurn(), hamzasTurn(), 0, "p2")).toBe(
+        "Your turn to roll the dice.",
+      );
+    });
+
+    // The server named the active player in this very state, so a gap doesn't make it a guess.
+    it("still knows whose turn it is after a version gap", () => {
+      expect(eventToMessage(event("TURN_CHANGED"), null, hamzasTurn())).toBe(
+        "Hamza's turn to roll the dice.",
+      );
+    });
+  });
+
   it("names who dropped out", () => {
     const players = ridasTurn().players.map((player) =>
       player.id === "p2" ? { ...player, connected: false } : player,
@@ -117,7 +138,6 @@ describe("eventToMessage", () => {
   });
 
   it.each<EventType>([
-    "TURN_CHANGED",
     "PLAYER_LEFT",
     "PLAYER_IDLE",
     "GAME_ABANDONED",

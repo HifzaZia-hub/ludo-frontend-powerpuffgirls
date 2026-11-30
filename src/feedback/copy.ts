@@ -176,8 +176,11 @@ export const TURN_TEXT = {
   // NFR-SYS-06: once a piece is picked, say the next step, or a first-timer waits for it to move.
   myConfirm: "Your turn — now press Move",
   myAutoMove: "Your turn — moving your piece",
-  computer: "Computer is thinking…",
-  human: (name: string) => `${name}'s turn`,
+  // Named, so with several computers everyone can see which one is playing.
+  computer: (name: string) => `${name} is thinking…`,
+  // Says what they have to do next, so everyone can follow the turn.
+  humanRoll: (name: string) => `${name}'s turn to roll`,
+  humanMove: (name: string) => `${name}'s turn to move`,
 } as const;
 
 const PIECE_PLACES: Record<PiecePlace, string> = {
@@ -305,6 +308,9 @@ export const MESSAGES = {
   bonusTurn: (name: string) => `${name} rolls again!`,
   turnPassed: (name: string) => `${name} can't move. Turn skipped.`,
   turnForfeited: (name: string) => `Three 6s in a row — ${name}'s turn is over.`,
+  // A new turn, so everyone knows who plays next.
+  turnChanged: (name: string) => `${name}'s turn to roll the dice.`,
+  yourTurn: "Your turn to roll the dice.",
   playerDisconnected: (name: string) => `${name} left. The computer will play for them.`,
   playerReconnected: (name: string) => `${name} is back.`,
   gameOver: (name: string) => `${name} wins!`,
@@ -313,6 +319,8 @@ export const MESSAGES = {
 export const BANNER_TEXT = {
   rollAgain: "Roll again!",
   noMove: "No move possible — turn skipped",
+  yourTurn: "Your turn!",
+  turn: (name: string) => `${name}'s turn`,
 } as const;
 
 // D2 FR-07, NFR-SYS-11: RulesSummary picks from these using the match's RuleConfig.

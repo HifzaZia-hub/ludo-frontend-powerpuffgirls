@@ -349,6 +349,79 @@ describe("useEventFeedback", () => {
       expect(result.current.banner).toBe("No move possible — turn skipped");
       expect(texts(result)).toEqual(["Rida can't move. Turn skipped."]);
     });
+
+    describe("a new turn", () => {
+      function turnTo(activePlayerId: string, from = ridasTurn()) {
+        return next(from, {}, { turn: { ...from.turn, activePlayerId, lastRoll: null } });
+      }
+
+      it("tells everyone whose turn it is, in the log and over the board", () => {
+        const start = ridasTurn();
+        const { result, rerender } = setup(start, OFF);
+        const hamzas = turnTo("p2", start);
+
+        rerender({ snapshot: hamzas, eventLog: eventsAt(hamzas.version, "TURN_CHANGED") });
+
+        expect(texts(result)).toEqual(["Hamza's turn to roll the dice."]);
+        expect(result.current.banner).toBe("Hamza's turn");
+        advance(BANNER_MS);
+        expect(result.current.banner).toBeNull();
+      });
+
+      it("tells me when it is my turn", () => {
+        const start = turnTo("p2");
+        const { result, rerender } = setup(start, OFF);
+        const mine = turnTo("p1", start);
+
+        rerender({ snapshot: mine, eventLog: eventsAt(mine.version, "TURN_CHANGED") });
+
+        expect(texts(result)).toEqual(["Your turn to roll the dice."]);
+        expect(result.current.banner).toBe("Your turn!");
+      });
+
+      // Our mock sends both in one change; the real server sends the turn change a second later.
+      it("keeps \"turn skipped\" on screen when the turn moves on in the same change", () => {
+        const start = ridasTurn();
+        const { result, rerender } = setup(start, OFF);
+        const hamzas = turnTo("p2", start);
+
+        rerender({
+          snapshot: hamzas,
+          eventLog: eventsAt(hamzas.version, "TURN_PASSED", "TURN_CHANGED"),
+        });
+
+        expect(result.current.banner).toBe("No move possible — turn skipped");
+        expect(texts(result)).toEqual([
+          "Rida can't move. Turn skipped.",
+          "Hamza's turn to roll the dice.",
+        ]);
+      });
+
+      it("doesn't repeat who goes first when the game starts", () => {
+        const start = ridasTurn();
+        const { result, rerender } = setup(start, OFF);
+        const started = next(start);
+
+        rerender({
+          snapshot: started,
+          eventLog: eventsAt(started.version, "GAME_STARTED", "TURN_CHANGED"),
+        });
+
+        expect(texts(result)).toEqual(["Game started. Rida goes first."]);
+      });
+
+      it("waits for the move before it, so the banner comes after the walk", () => {
+        const start = ridasTurn();
+        const { result, rerender } = setup(start, ON);
+        const moved = { ...turnTo("p2", start), pieces: next(start, { R2: 11 }).pieces };
+
+        rerender({ snapshot: moved, eventLog: eventsAt(moved.version, "MOVED", "TURN_CHANGED") });
+
+        expect(result.current.banner).toBeNull();
+        advance(4 * ON.stepMs);
+        expect(result.current.banner).toBe("Hamza's turn");
+      });
+    });
   });
 
   it("makes a finishing piece glow and bumps its owner's Home count", () => {
@@ -603,7 +676,12 @@ describe("useEventFeedback", () => {
       const moved = next(otherTurn, { G3: 18 });
       rerender({ snapshot: moved, eventLog: [...log, ...eventsAt(moved.version, "MOVED")] });
 
-      expect(texts(result)).toEqual(["Rida rolled 4.", "Hamza moved a piece 4 squares."]);
+      // The new turn's own line comes between, and the move doesn't join Rida's roll either way.
+      expect(texts(result)).toEqual([
+        "Rida rolled 4.",
+        "Hamza's turn to roll the dice.",
+        "Hamza moved a piece 4 squares.",
+      ]);
     });
 
     it("doesn't join a move once another line has come between", () => {
