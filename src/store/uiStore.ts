@@ -14,6 +14,7 @@ export interface SetupChoices {
   difficulty: Difficulty;
   name: string;
   colour: Colour;
+  captureToEnterHome: boolean;
 }
 
 interface UiState {

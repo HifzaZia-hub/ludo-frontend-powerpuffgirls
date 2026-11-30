@@ -41,6 +41,7 @@ The server enforces these. We only display and explain them.
 | R9 | Own pieces may share a square. No blocking. |
 | R10 | Exact roll needed to reach the centre. |
 | R11 | First player with all 4 pieces home wins and the game ends. (Our D3 says no ranking of the others — but see §5.) |
+| R12 | **Capture before going home** (house rule, added 2026-11-30, on unless the host turns it off). A player's pieces may enter the home column only after that player has captured an opponent's piece; until then they wait at the entrance. One capture opens it for all that player's pieces. The server plays it (`rules.captureToEnterHome`); the front end only asks for it in setup and explains it in the rules summary. |
 
 ---
 
@@ -105,6 +106,7 @@ the default.
 | **Extra turns** (R5) | Only on a 6. | Also on a capture and on finishing a piece (configurable). | Server wins. Rules summary is **generated from `snapshot.rules`**, so it always matches what the server does. |
 | **First player** (R2, FR-08) | Player 1 starts. | The server picks at random (G-2). | Server wins. Show whoever `turn.activePlayerId` names and never assume seat 1. The mock still always starts with seat 1, so it won't show a computer going first. |
 | **Final ranking** (R11, FR-28) | Not produced. | `ranking` sent at game end. | Show ranking only if the server sends it (POST-06-3). |
+| **Capture before going home** (R12) | Not in D3 v1.0 or v1.1. | Built into the LGS 1.3.0 as `rules.captureToEnterHome`, default on. | **Decided 2026-11-30** (the team): a house rule the host can turn off in setup. The server decides every move; the rules summary explains it. Goes into the next D3 version. |
 | **Settings persistence** (ALT-10-1) | TO CONFIRM. | n/a | `localStorage`, behind one flag so it can be switched off. |
 | **Mobile** (NFR-SYS-10) | TO CONFIRM; desktop required. | n/a | Desktop-first. Must not break at narrow widths, but phone polish is not MVP. |
 | **Theme** (FR-39) | Light **and** dark. | n/a | Both are MVP. The mockups are dark; dark is default. |

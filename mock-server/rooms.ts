@@ -103,6 +103,7 @@ const RULE_CHECKS = new Map<string, RuleCheck>(
     bonusOnSix: isBoolean,
     bonusOnCapture: isBoolean,
     bonusOnFinish: isBoolean,
+    captureToEnterHome: isBoolean,
     safeSquares: (value) => Array.isArray(value) && value.every(isWholeBetween(0, 51)),
     autoMoveSingleOption: isBoolean,
     aiDelayMs: isWholeBetween(0, 2000),

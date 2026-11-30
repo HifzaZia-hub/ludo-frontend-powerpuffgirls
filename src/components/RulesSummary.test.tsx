@@ -46,6 +46,32 @@ describe("RulesSummary (D2 FR-07, NFR-SYS-11)", () => {
     expect(screen.queryByText(RULES_TEXT.captureWithSafe(3))).not.toBeNull();
   });
 
+  describe("capture before going home", () => {
+    it("says a capture comes first when the server plays that rule", () => {
+      render(<RulesSummary rules={{ ...defaultRules, captureToEnterHome: true }} />);
+
+      expect(screen.queryByText(RULES_TEXT.exactRollAfterCapture)).not.toBeNull();
+      expect(screen.queryByText(RULES_TEXT.exactRoll)).toBeNull();
+    });
+
+    it("says only the exact roll when the rule is off", () => {
+      render(<RulesSummary rules={{ ...defaultRules, captureToEnterHome: false }} />);
+
+      expect(screen.queryByText(RULES_TEXT.exactRoll)).not.toBeNull();
+      expect(screen.queryByText(RULES_TEXT.exactRollAfterCapture)).toBeNull();
+    });
+
+    // A server older than LGS 1.3.0 sends no such rule, so it isn't being played.
+    it("doesn't claim the rule when the server leaves it out", () => {
+      const older = Object.fromEntries(
+        Object.entries(defaultRules).filter(([key]) => key !== "captureToEnterHome"),
+      ) as typeof defaultRules;
+      render(<RulesSummary rules={older} />);
+
+      expect(screen.queryByText(RULES_TEXT.exactRollAfterCapture)).toBeNull();
+    });
+  });
+
   it("stays within 8 lines with every option on", () => {
     render(<RulesSummary rules={defaultRules} />);
 

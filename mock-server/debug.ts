@@ -19,6 +19,7 @@ import { jsonRoute } from "./rest";
 
 const MAX_HOLD_MS = 60000;
 const NEAR_WIN_STEP = 54;
+const HOME_LOCKED_STEP = 49; // 2 squares before the gate: a 4 would take it into the home column
 const LAST_TRACK_STEP = 51;
 
 function focusPlayer(match: Match): Player {
@@ -59,7 +60,21 @@ const SCENARIOS = new Map<string, Scenario>([
         placePiece(piece, index < 3 ? HOME_STEP : NEAR_WIN_STEP);
       });
       player.piecesHome = 3;
+      // As if they had captured on the way, so captureToEnterHome lets the last piece in.
+      if (!match.homeUnlocked.includes(player.id)) match.homeUnlocked.push(player.id);
       return [HOME_STEP - NEAR_WIN_STEP];
+    },
+  ],
+  [
+    // captureToEnterHome: a piece at its gate with no capture yet, and a roll that would take it
+    // into the home column. With the rule on there is no move, so the turn is skipped.
+    "home-locked",
+    (match, player) => {
+      piecesOf(match, player.colour).forEach((piece, index) => {
+        placePiece(piece, index === 0 ? HOME_LOCKED_STEP : YARD_STEP);
+      });
+      match.homeUnlocked = match.homeUnlocked.filter((id) => id !== player.id);
+      return [4]; // not a 6, so no piece can leave the yard either
     },
   ],
   [

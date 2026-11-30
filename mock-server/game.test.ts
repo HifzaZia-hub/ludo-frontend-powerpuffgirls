@@ -13,6 +13,7 @@ import {
   createMatch,
   DEFAULT_RULES,
   drawDie,
+  homeLocked,
   passTurn,
   placePiece,
   requireLegalMove,
@@ -172,6 +173,72 @@ describe("captures (G-7)", () => {
     put(match, { R1: 3, R2: 6, G1: 45, G2: 45 });
     applyRoll(match, 3);
     expect(moveFor(match, "R1").captures).toEqual(["G1", "G2"]);
+  });
+});
+
+// LGS 1.3.0, decided with the team on 2026-11-30: pieces wait at their gate until their player
+// has captured, and one capture opens the home column to all of that player's pieces.
+describe("capture before going home (captureToEnterHome)", () => {
+  it("is on by default, like the LGS", () => {
+    expect(DEFAULT_RULES.captureToEnterHome).toBe(true);
+  });
+
+  it("keeps a piece at its gate until its player has captured", () => {
+    const match = makeMatch();
+    put(match, { R1: 49, R2: 20 });
+    applyRoll(match, 4); // 49 + 4 = 53, inside the home column
+
+    expect(legalIds(match)).toEqual(["R2"]);
+  });
+
+  it("explains a move refused at the gate", () => {
+    const match = makeMatch();
+    put(match, { R1: 49, R2: 20 });
+    applyRoll(match, 4);
+
+    expect(() => requireLegalMove(match, "p1", "R1")).toThrow(
+      "Capture another player's piece before your pieces can go home.",
+    );
+  });
+
+  it("still lets a locked piece move along the track up to its gate", () => {
+    const match = makeMatch();
+    put(match, { R1: 49 });
+    applyRoll(match, 2); // 49 + 2 = 51, the last track square
+
+    expect(moveFor(match, "R1").toStep).toBe(51);
+  });
+
+  it("opens the home column to all the player's pieces after one capture, and only to theirs", () => {
+    const match = makeMatch();
+    // R2 on step 9 rolls 3 onto square 11, where Green's piece sits on its step 51.
+    put(match, { R1: 49, R2: 9, G1: 51 });
+    applyRoll(match, 3);
+    expect(homeLocked(match, "p1")).toBe(true);
+
+    const capture = moveFor(match, "R2");
+    expect(capture.captures).toEqual(["G1"]);
+    applyMove(match, capture);
+
+    expect(homeLocked(match, "p1")).toBe(false);
+    expect(homeLocked(match, "p2")).toBe(true);
+    applyRoll(match, 4); // the capture's bonus turn
+    expect(moveFor(match, "R1").toStep).toBe(53);
+  });
+
+  it("plays as before when the host turns it off", () => {
+    const match = makeMatch(4, { captureToEnterHome: false });
+    put(match, { R1: 49 });
+    applyRoll(match, 4);
+
+    expect(moveFor(match, "R1").toStep).toBe(53);
+  });
+
+  it("never sends who has unlocked their home, as the LGS doesn't", () => {
+    const match = makeMatch();
+    match.homeUnlocked.push("p1");
+
+    expect(JSON.stringify(toSnapshot(match))).not.toContain("homeUnlocked");
   });
 });
 
@@ -388,7 +455,8 @@ describe("the computer", () => {
   });
 
   it("prefers finishing to leaving the yard when they score the same", () => {
-    const match = makeMatch();
+    // About the computer's choice, so the home column is open (see captureToEnterHome above).
+    const match = makeMatch(4, { captureToEnterHome: false });
     put(match, { R4: 51 });
     applyRoll(match, 6);
     expect(chooseMove(match, "NORMAL").pieceId).toBe("R4");

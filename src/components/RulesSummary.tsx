@@ -9,7 +9,8 @@ function ruleLines(rules: RuleConfig): string[] {
   return [
     RULES_TEXT.leaveBase,
     safeCount > 0 ? RULES_TEXT.captureWithSafe(safeCount) : RULES_TEXT.capture,
-    RULES_TEXT.exactRoll,
+    // "=== true": a server older than LGS 1.3.0 doesn't send this rule, so it isn't played.
+    rules.captureToEnterHome === true ? RULES_TEXT.exactRollAfterCapture : RULES_TEXT.exactRoll,
     ...(rules.bonusOnSix ? [RULES_TEXT.bonusOnSix] : []),
     ...(rules.bonusOnCapture ? [RULES_TEXT.bonusOnCapture] : []),
     ...(rules.bonusOnFinish ? [RULES_TEXT.bonusOnFinish] : []),
