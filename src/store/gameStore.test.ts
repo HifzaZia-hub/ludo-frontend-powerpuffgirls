@@ -30,6 +30,7 @@ import {
   selectProgress,
   selectSecondsLeft,
   selectTurnKind,
+  WAKE_QUIET_MS,
   type GameStore,
 } from "@/store/gameStore";
 import type { ServerEvent } from "@/contract/events";
@@ -437,6 +438,67 @@ describe("connection changes", () => {
     adapter.pushState(makeSnapshot(5));
 
     expect(store.getState().snapshot).toBeNull();
+  });
+});
+
+// A free host puts the game server to sleep when idle; waking it takes up to a minute.
+describe("waking the server", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says nothing while the server answers quickly", async () => {
+    const { store } = makeStore();
+    const seen: string[] = [];
+    store.subscribe((state) => seen.push(state.server));
+
+    await store.getState().wakeServer();
+
+    expect(store.getState().server).toBe("awake");
+    expect(seen).not.toContain("waking");
+  });
+
+  it("says it is waking once the answer is slow, then that it is awake", async () => {
+    vi.useFakeTimers();
+    const { adapter, store } = makeStore();
+    let answer: (awake: boolean) => void = () => undefined;
+    adapter.wakeResult = () => new Promise((resolve) => (answer = resolve));
+
+    const done = store.getState().wakeServer();
+    vi.advanceTimersByTime(WAKE_QUIET_MS - 1);
+    expect(store.getState().server).toBe("unknown");
+    vi.advanceTimersByTime(1);
+    expect(store.getState().server).toBe("waking");
+
+    answer(true);
+    await done;
+    expect(store.getState().server).toBe("awake");
+  });
+
+  it("says when the server can't be reached", async () => {
+    const { adapter, store } = makeStore();
+    adapter.wakeResult = false;
+
+    await store.getState().wakeServer();
+
+    expect(store.getState().server).toBe("unreachable");
+  });
+
+  it("asks once at a time", async () => {
+    const { adapter, store } = makeStore();
+
+    await Promise.all([store.getState().wakeServer(), store.getState().wakeServer()]);
+
+    expect(adapter.wakeCalls).toBe(1);
+  });
+
+  it("keeps what it knows when the game is reset", async () => {
+    const { store } = makeStore();
+    await store.getState().wakeServer();
+
+    store.getState().reset();
+
+    expect(store.getState().server).toBe("awake");
   });
 });
 

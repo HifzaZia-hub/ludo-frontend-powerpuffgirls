@@ -54,11 +54,21 @@ function formFailure(error: ServerError): FormFailure {
   return { ok: false, field: FIELD_ERRORS[error.code] ?? null, message: friendlyError(error) };
 }
 
+/**
+ * Whether the game server is up, as far as the last wake() could tell. "waking" only once an
+ * answer is slow, which on a free host means it was asleep; a quick answer never shows it.
+ */
+export type ServerReadiness = "unknown" | "waking" | "awake" | "unreachable";
+
+// Under this, a wake-up is quick enough that saying anything would only flash on the screen.
+export const WAKE_QUIET_MS = 1500;
+
 interface GameData {
   snapshot: GameStateSnapshot | null;
   room: RoomSnapshot | null;
   myPlayerId: string | null;
   connection: ConnectionStatus | null; // null until connect() has been called
+  server: ServerReadiness;
   lastEvent: ServerEvent | null;
   eventLog: ServerEvent[];
   pendingCommand: PendingCommand | null;
@@ -79,6 +89,8 @@ export interface GameState extends GameData {
   applyEvent(event: ServerEvent): void;
   applyRoom(room: RoomSnapshot): void;
   applyConnection(status: ConnectionStatus): void;
+  /** Wakes a sleeping server (a free host sleeps when idle). One at a time; never throws. */
+  wakeServer(): Promise<void>;
   /** Resolves to the version the server gave this roll, or null if it didn't happen. */
   roll(): Promise<number | null>;
   /** Resolves to the version the server gave this move, or null if it didn't happen. */
@@ -116,6 +128,7 @@ const INITIAL_DATA: GameData = {
   room: null,
   myPlayerId: null,
   connection: null,
+  server: "unknown",
   lastEvent: null,
   eventLog: [],
   pendingCommand: null,
@@ -129,6 +142,7 @@ const INITIAL_DATA: GameData = {
 
 export function createGameStore(adapter: GameAdapter): GameStore {
   let nextId = 1;
+  let waking = false; // a wake-up is on its way, so another would only repeat it
 
   return createStore<GameState>((set, get) => {
     function pushToast(message: string, kind: Toast["kind"] = "error"): void {
@@ -277,8 +291,18 @@ export function createGameStore(adapter: GameAdapter): GameStore {
         if (!ack.ok || ack.version <= known) set({ snapshotBeforeAway: null });
       },
 
-      // Leaves connection alone because the socket's state doesn't change here.
-      reset: () => set({ ...INITIAL_DATA, connection: get().connection }),
+      // Leaves connection and server alone because neither changes here.
+      reset: () => set({ ...INITIAL_DATA, connection: get().connection, server: get().server }),
+
+      wakeServer: async () => {
+        if (waking) return;
+        waking = true;
+        const slow = setTimeout(() => set({ server: "waking" }), WAKE_QUIET_MS);
+        const awake = await adapter.wake();
+        clearTimeout(slow);
+        waking = false;
+        set({ server: awake ? "awake" : "unreachable" });
+      },
 
       listen: () =>
         adapter.on({

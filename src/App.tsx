@@ -5,6 +5,7 @@ import { useAdapterSubscription } from "@/adapter/useAdapterSubscription";
 import { Button } from "@/components/Button";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ServerStatus } from "@/components/ServerStatus";
 import { SessionReplacedCard } from "@/components/SessionReplacedCard";
 import { ToastRegion } from "@/components/ToastRegion";
 import { SETTINGS_TEXT } from "@/feedback/copy";
@@ -25,6 +26,10 @@ import { useUiStore } from "@/store/uiStore";
 interface AppProps {
   store: GameStore;
 }
+
+// The game server's free host puts it to sleep after about 15 idle minutes. Asking it again this
+// often while the page is open keeps it awake, so nobody waits a minute to start a game.
+const KEEP_AWAKE_MS = 10 * 60 * 1000;
 
 // Cards light up softly where the pointer is (theme.css .glow-panel). One listener for the whole
 // page: it tells whichever card is under the pointer where, in that card, the pointer is.
@@ -51,7 +56,24 @@ export function App({ store }: AppProps) {
   const connection = useStore(store, (state) => state.connection);
   const sessionReplaced = useStore(store, (state) => state.sessionReplaced);
   const reconnect = useStore(store, (state) => state.reconnect);
+  const server = useStore(store, (state) => state.server);
   const animation = useSettingsStore((state) => state.animation);
+
+  // Wakes the server as soon as the page opens, while the player is still on the front page, and
+  // again whenever they come back to the tab or every few minutes while they look at it.
+  useEffect(() => {
+    const wake = () => void store.getState().wakeServer();
+    const wakeIfShown = () => {
+      if (document.visibilityState === "visible") wake();
+    };
+    wake();
+    const timer = setInterval(wakeIfShown, KEEP_AWAKE_MS);
+    document.addEventListener("visibilitychange", wakeIfShown);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", wakeIfShown);
+    };
+  }, [store]);
 
   useEffect(() => {
     window.addEventListener("pointermove", followPointerOverCards, { passive: true });
@@ -117,6 +139,12 @@ export function App({ store }: AppProps) {
           </Button>
         </div>
       )}
+
+      {/* Before a game, where a sleeping server would make New Game or Join slow. During one the
+          live connection keeps the server awake, and the connection banner covers any trouble. */}
+      <ServerStatus
+        status={sessionReplaced || screen === "game" || screen === "win" ? "unknown" : server}
+      />
 
       <SettingsModal />
       <RulesModal store={store} />

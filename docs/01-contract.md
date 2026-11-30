@@ -403,12 +403,13 @@ working example of the whole contract. Each decision is written into the section
 
 ### Still open
 
-This one is a date, not part of the spec:
-
-- [ ] **First connection to the real LGS.** The address is only a setting: `VITE_SERVER_URL` in
-      `.env` (our `.env.example` points at the mock on 3001; the backend's default port is 3000,
-      and its `CORS_ORIGINS` must allow `http://localhost:5173`). The date is to be agreed with the
-      backend team in the first half of Sprint 4 (our D4, risk R1).
+- [x] **First connection to the real LGS: done 2026-11-30.** The backend's live server is
+      `https://ludo-game-server-3my6.onrender.com` (`.env.live`, `npm run dev:live`). It accepts
+      browsers from `http://localhost:5173` and `https://ludo-frontend-powerpuffgirls.vercel.app`,
+      and a whole start, roll, move and leave passed on it, from this computer and from the
+      deployed site (`evidence/live-server-checks.md`).
+- [ ] **The full contract check against LGS 1.3.0** (our D5 task I3). The live server is ahead of
+      this document; see "Decided 2026-11-30" below.
 
 ### Decided 2026-11-30: capture before going home
 

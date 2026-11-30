@@ -43,6 +43,10 @@ export class FakeAdapter implements GameAdapter {
   readonly joinRequests: { code: string; request: JoinRoomRequest }[] = [];
   readonly previewCodes: string[] = [];
   connectedToken: string | null = null;
+  /** How many times the store asked the server to wake. */
+  wakeCalls = 0;
+  /** What wake() answers. A function can hold the answer back, to test a slow wake-up. */
+  wakeResult: boolean | (() => Promise<boolean>) = true;
 
   createRoomResult: Result<CreateRoomResponse> = NOT_SCRIPTED;
   joinRoomResult: Result<JoinRoomResponse> = NOT_SCRIPTED;
@@ -104,6 +108,12 @@ export class FakeAdapter implements GameAdapter {
   previewRoom(code: string): Promise<Result<RoomPreview>> {
     this.previewCodes.push(code);
     return Promise.resolve(this.previewRoomResult);
+  }
+
+  wake(): Promise<boolean> {
+    this.wakeCalls += 1;
+    const result = this.wakeResult;
+    return typeof result === "function" ? result() : Promise.resolve(result);
   }
 
   connect(sessionToken: string): void {

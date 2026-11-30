@@ -37,6 +37,11 @@ export interface GameAdapter {
   createRoom(req: CreateRoomRequest): Promise<Result<CreateRoomResponse>>;
   joinRoom(code: string, req: JoinRoomRequest): Promise<Result<JoinRoomResponse>>;
   previewRoom(code: string): Promise<Result<RoomPreview>>;
+  /**
+   * Asks the server to get ready: a server on a free host sleeps when idle and takes up to a
+   * minute to wake. True once it answers, false if it can't be reached. Never throws.
+   */
+  wake(): Promise<boolean>;
 
   // live session
   connect(sessionToken: string): void;

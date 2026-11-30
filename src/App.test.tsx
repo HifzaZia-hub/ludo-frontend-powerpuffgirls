@@ -9,9 +9,11 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { useUiStore } from "@/store/uiStore";
 import { makeRoom } from "@/testRoom";
 import { defaultRules } from "@/config/defaultRules";
+import { SERVER_TEXT } from "@/feedback/copy";
 
-function renderApp() {
+function renderApp(prepare: (adapter: FakeAdapter) => void = () => undefined) {
   const adapter = new FakeAdapter();
+  prepare(adapter);
   const store = createGameStore(adapter);
   render(<App store={store} />);
   return { adapter, store, user: userEvent.setup() };
@@ -143,6 +145,31 @@ describe("App", () => {
 
       expect(screen.getByRole("alert").textContent).toBe("Something went wrong — your game is safe");
       vi.restoreAllMocks();
+    });
+  });
+
+  // A free host puts the game server to sleep, so the page wakes it before anyone presses Start.
+  describe("the game server", () => {
+    it("is woken as soon as the page opens", () => {
+      const { adapter } = renderApp();
+
+      expect(adapter.wakeCalls).toBe(1);
+    });
+
+    it("says so when it can't be reached", async () => {
+      renderApp((adapter) => {
+        adapter.wakeResult = false;
+      });
+
+      expect(await screen.findByText(SERVER_TEXT.unreachable)).toBeTruthy();
+    });
+
+    it("says nothing when it answers", async () => {
+      const { store } = renderApp();
+
+      await vi.waitFor(() => expect(store.getState().server).toBe("awake"));
+      expect(screen.queryByText(SERVER_TEXT.waking)).toBeNull();
+      expect(screen.queryByText(SERVER_TEXT.unreachable)).toBeNull();
     });
   });
 

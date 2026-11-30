@@ -25,6 +25,8 @@ import type {
 
 const API_PREFIX = "/api/v1";
 const ACK_TIMEOUT_MS = 5000; // FR-SYS-04 EXC-04-1: a command never hangs
+// A sleeping server on a free host answers within about a minute; give it a margin.
+const WAKE_TIMEOUT_MS = 90_000;
 
 const UNREACHABLE: ServerError = {
   code: "INTERNAL_ERROR",
@@ -106,6 +108,19 @@ export class LgsAdapter implements GameAdapter {
 
   previewRoom(code: string): Promise<Result<RoomPreview>> {
     return this.request(`/rooms/${cleanRoomCode(code)}`);
+  }
+
+  // Contract §1: GET /health. Any answer from it means the server is up.
+  async wake(): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.serverUrl}${API_PREFIX}/health`, {
+        signal: AbortSignal.timeout(WAKE_TIMEOUT_MS),
+        cache: "no-store",
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
   }
 
   connect(sessionToken: string): void {

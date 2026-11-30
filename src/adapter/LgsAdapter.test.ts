@@ -186,6 +186,19 @@ describe("REST calls", () => {
     const result = await adapter.createRoom(request);
     expect(!result.ok && result.error.message).toBe("Could not reach the server.");
   });
+
+  // A server on a free host sleeps when idle, and its health route wakes it.
+  describe("wake", () => {
+    it("is true once the server answers", async () => {
+      restReply = { status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok" }) };
+      expect(await adapter.wake()).toBe(true);
+    });
+
+    it("is false, without throwing, when the server can't be reached", async () => {
+      await io.close();
+      expect(await adapter.wake()).toBe(false);
+    });
+  });
 });
 
 describe("incoming messages", () => {

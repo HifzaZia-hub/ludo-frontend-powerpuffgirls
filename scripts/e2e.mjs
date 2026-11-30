@@ -20,6 +20,8 @@
 //   invalid    fast repeated presses, and presses for moves that aren't on offer (NFR-SYS-04)
 //   boundary   the dev-only broken fixture shows the error screen (NFR-SYS-03)
 //   smoke      start, roll, move and win (NFR-SYS-09)
+//   live       a game against the computer on a real server, a few turns, then leave. Uses no
+//              debug routes, so it runs against the backend's live LGS (with --server or --app)
 //
 // Flags
 //   --fast     the computer waits 30 ms instead of the default, through the mock's debug route
@@ -27,6 +29,10 @@
 //   --save     write screenshots into docs/evidence instead of a temporary folder (the perf
 //              trace always goes to a temporary folder; open it in DevTools → Performance)
 //   --headed   show the browser window
+//   --server   a real game server instead of our mock, e.g. the backend's live LGS. The app then
+//              runs on port 5173, the only local address that server accepts. Live mode only.
+//   --app      an app that is already running, e.g. https://ludo-frontend-powerpuffgirls.vercel.app,
+//              which brings its own server address. Live mode only.
 //
 // It starts its own mock (port 3101), app (5198) and browser (9333) and stops them at the end, so
 // it never touches `npm run mock` or `npm run dev`. It needs Node 22 or later, for WebSocket.
@@ -40,10 +46,9 @@ import { gzipSync } from "node:zlib";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MOCK_PORT = 3101;
-const APP_PORT = 5198;
+const TEST_APP_PORT = 5198;
 const DEBUG_PORT = 9333;
 const MOCK = `http://localhost:${MOCK_PORT}`;
-const APP = `http://localhost:${APP_PORT}`;
 const FAST_RULES = { aiDelayMs: 30, turnTimerSeconds: 0 };
 const TIMING_TAG = "[NFR-SYS-02]"; // src/feedback/aiTimings.ts
 const SIZES = [
@@ -55,7 +60,7 @@ const SIZES = [
 // ---------------------------------------------------------------------------------------------
 // Command line
 
-const VALUE_FLAGS = new Set(["browser", "count"]);
+const VALUE_FLAGS = new Set(["browser", "count", "server", "app"]);
 const positional = [];
 const flags = new Map();
 {
@@ -77,6 +82,12 @@ const count = Number(flags.get("count") ?? 5);
 const fast = flags.has("fast");
 const build = flags.has("build");
 const headed = flags.has("headed");
+const SERVER = flags.get("server") ?? null;
+const EXTERNAL_APP = flags.get("app") ?? null;
+// The live LGS only accepts browsers from its own list of addresses; locally that is port 5173.
+const APP_PORT = SERVER && !EXTERNAL_APP ? 5173 : TEST_APP_PORT;
+const APP = EXTERNAL_APP ?? `http://localhost:${APP_PORT}`;
+const GAME_SERVER = SERVER ?? MOCK;
 const OUT = flags.has("save")
   ? path.join(ROOT, "docs/evidence")
   : mkdtempSync(path.join(os.tmpdir(), "ludo-e2e-"));
@@ -1706,10 +1717,34 @@ async function motion(browser) {
   await page.close();
 }
 
+// A game against the computer on a real server: start, a few turns, then leave, so no room is
+// left behind. No debug routes, so it works on the backend's live LGS (D5 tasks I4 and I5).
+async function live(browser) {
+  const page = await browser.page();
+  await mainScreen(page);
+  // A generic name, because this game is played on someone else's server.
+  await setUp(page, "Play with computer", "Tester");
+  await page.waitUntil(ON_BOARD, "the board", 90000);
+  check("live: a game against the computer starts", await page.evaluate(ON_BOARD));
+  const stats = await play(page, { label: "live", stopAfter: 2 });
+  check("live: rolls and moves go through", stats.moves >= 1 && stats.missed === 0, JSON.stringify(stats));
+  check("live: no error screen", !(await page.evaluate(CRASHED)));
+  await page.shot("live-game.png");
+
+  await page.clickButton("Menu");
+  await page.clickButton("Leave game");
+  await page.waitUntil(DIALOG_OPEN, "the leave question");
+  await page.clickButton("Leave", "document.querySelector('dialog[open]')");
+  await page.waitUntil(ON_MAIN, "the main screen after leaving", 30000);
+  check("live: leaves the game and its room", await page.evaluate(ON_MAIN));
+  reportErrors(page, "live");
+  await page.close();
+}
+
 // ---------------------------------------------------------------------------------------------
 // Main
 
-const MODES = { keyboard, games, sizes, grayscale, contrast, themes, die3d, colours, motion, perf, invalid, boundary, smoke };
+const MODES = { keyboard, games, sizes, grayscale, contrast, themes, die3d, colours, motion, perf, invalid, boundary, smoke, live };
 if (!MODES[mode]) {
   console.error(`Unknown mode "${mode}". Use one of: ${Object.keys(MODES).join(", ")}.`);
   process.exit(2);
@@ -1737,25 +1772,34 @@ const FIREFOX_PREFS = [
 const profile = mkdtempSync(path.join(os.tmpdir(), "ludo-e2e-profile-"));
 let connection = null;
 try {
-  await ensureFree(MOCK_PORT, "mock");
-  await ensureFree(APP_PORT, "app");
+  // The other modes need our mock's debug routes, which a real server doesn't have.
+  if ((SERVER || EXTERNAL_APP) && mode !== "live") {
+    throw new Error("--server and --app are only for the live mode");
+  }
+  const useMock = !SERVER && !EXTERNAL_APP;
+  if (useMock) await ensureFree(MOCK_PORT, "mock");
+  if (!EXTERNAL_APP) await ensureFree(APP_PORT, APP_PORT === 5173 ? "app; stop npm run dev first" : "app");
   await ensureFree(DEBUG_PORT, "browser");
   mkdirSync(OUT, { recursive: true });
 
   const vite = path.join("node_modules", "vite", "bin", "vite.js");
-  startNode([path.join("node_modules", "tsx", "dist", "cli.mjs"), "mock-server/index.ts", "--debug"], {
-    PORT: String(MOCK_PORT),
-  });
-  if (build) {
+  if (useMock) {
+    startNode([path.join("node_modules", "tsx", "dist", "cli.mjs"), "mock-server/index.ts", "--debug"], {
+      PORT: String(MOCK_PORT),
+    });
+  }
+  if (EXTERNAL_APP) {
+    // Nothing to start: it brings its own server address.
+  } else if (build) {
     const dist = path.join(profile, "dist");
     execFileSync(process.execPath, [vite, "build", "--outDir", dist, "--emptyOutDir", "--logLevel", "warn"], {
       cwd: ROOT,
       stdio: "inherit",
-      env: { ...process.env, VITE_SERVER_URL: MOCK },
+      env: { ...process.env, VITE_SERVER_URL: GAME_SERVER },
     });
     startNode([vite, "preview", "--outDir", dist, "--port", String(APP_PORT), "--strictPort"]);
   } else {
-    startNode([vite, "--port", String(APP_PORT), "--strictPort"], { VITE_SERVER_URL: MOCK });
+    startNode([vite, "--port", String(APP_PORT), "--strictPort"], { VITE_SERVER_URL: GAME_SERVER });
   }
   if (FIREFOX) writeFileSync(path.join(profile, "user.js"), FIREFOX_PREFS);
   const firefoxArgs = [
@@ -1787,7 +1831,8 @@ try {
   );
   children.push(browserProcess);
 
-  await waitFor(`${MOCK}/api/v1/health`, "the mock server");
+  // A live server on a free host may be asleep; its health route wakes it in about a minute.
+  if (!EXTERNAL_APP) await waitFor(`${GAME_SERVER}/api/v1/health`, SERVER ? "the game server" : "the mock server", 480);
   await waitFor(APP, "the app");
   let browser;
   let product;
@@ -1802,9 +1847,11 @@ try {
     product = (await cdp.send("Browser.getVersion")).product;
     browser = { page: (w, h) => openPage(cdp, w, h) };
   }
-  console.log(`mode ${mode} | ${product} | ${build ? "production build" : "dev server"} | ${fast ? "fast computer" : "default rules"} | output ${OUT}`);
+  const appKind = EXTERNAL_APP ? `app at ${EXTERNAL_APP}` : build ? "production build" : "dev server";
+  const serverKind = SERVER ? `server ${SERVER}` : EXTERNAL_APP ? "its own server" : fast ? "fast computer" : "default rules";
+  console.log(`mode ${mode} | ${product} | ${appKind} | ${serverKind} | output ${OUT}`);
 
-  if (!build) {
+  if (!build && !EXTERNAL_APP) {
     // Vite may reload the page once while it prepares dependencies, so get that over with first.
     const warmUp = await browser.page();
     await mainScreen(warmUp);

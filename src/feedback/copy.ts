@@ -86,6 +86,12 @@ export const MAIN_TEXT = {
   ],
 } as const;
 
+// The game server's host puts it to sleep when nobody is playing (ServerStatus).
+export const SERVER_TEXT = {
+  waking: "Waking up the game server… This can take up to a minute.",
+  unreachable: "We can't reach the game server. Check your internet, then refresh the page.",
+} as const;
+
 export const SETTINGS_TEXT = {
   title: "Settings",
   sound: "Sound effects",
