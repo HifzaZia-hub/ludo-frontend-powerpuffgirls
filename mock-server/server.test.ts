@@ -245,6 +245,7 @@ describe("REST", () => {
     ["bad seats", { seats: 5 }, 400, "INVALID_PAYLOAD"],
     ["a bad rule value", { rules: { aiDelayMs: 99999 } }, 400, "INVALID_RULES"],
     ["an unknown rule", { rules: { constructor: 1 } }, 400, "INVALID_RULES"],
+    ["a rule switch that isn't on or off", { rules: { captureToEnterHome: "yes" } }, 400, "INVALID_RULES"],
   ])("refuses to create a room with %s", async (_label, overrides, status, code) => {
     const response = await request("POST", "/api/v1/rooms", {
       displayName: "Host",
@@ -632,6 +633,17 @@ describe("debug helpers", () => {
     await host.untilState(({ turn }) => turn.sixesInRow === 2, "two sixes");
     await host.send("game:roll");
     await host.untilEvent("TURN_FORFEITED");
+  });
+
+  // captureToEnterHome: the piece at its gate has no move into the home column yet.
+  it("home-locked passes the turn while the player hasn't captured", async () => {
+    const { host } = await startedGame();
+    await debugPost("scenario", { name: "home-locked" });
+    await host.untilState(({ pieces }) => pieces.some(({ step }) => step === 49), "home-locked");
+    await host.send("game:roll");
+    await host.untilEvent("TURN_PASSED");
+
+    expect(host.latest().pieces.find(({ id }) => id === "R1")?.step).toBe(49);
   });
 
   it("no-legal-move passes the turn", async () => {

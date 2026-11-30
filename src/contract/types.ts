@@ -15,6 +15,9 @@ export interface RuleConfig {
   bonusOnSix: boolean; // default true
   bonusOnCapture: boolean; // default true
   bonusOnFinish: boolean; // default true
+  // default true. A player's pieces may enter the home column only after that player has
+  // captured an opponent's piece; until then they wait at their gate. LGS 1.3.0, 2026-11-30.
+  captureToEnterHome: boolean;
   safeSquares: number[]; // default [0, 8, 13, 21, 26, 34, 39, 47]
   autoMoveSingleOption: boolean; // default false
   aiDelayMs: number; // default 700, range 0-2000

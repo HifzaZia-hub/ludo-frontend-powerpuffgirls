@@ -231,6 +231,7 @@ export interface RuleConfig {
   bonusOnSix: boolean;           // default true
   bonusOnCapture: boolean;       // default true
   bonusOnFinish: boolean;        // default true
+  captureToEnterHome: boolean;   // default true. See "Decided 2026-11-30" in §8
   safeSquares: number[];         // default [0, 8, 13, 21, 26, 34, 39, 47]
   autoMoveSingleOption: boolean; // default false
   aiDelayMs: number;             // default 700, range 0-2000
@@ -408,6 +409,27 @@ This one is a date, not part of the spec:
       `.env` (our `.env.example` points at the mock on 3001; the backend's default port is 3000,
       and its `CORS_ORIGINS` must allow `http://localhost:5173`). The date is to be agreed with the
       backend team in the first half of Sprint 4 (our D4, risk R1).
+
+### Decided 2026-11-30: capture before going home
+
+The team added a house rule, and the backend team built it into the LGS (contract 1.3.0, seen on
+their live server on 2026-11-30). Its name and default are taken from that server, not guessed.
+
+- `RuleConfig.captureToEnterHome` (boolean, **default `true`**). While it is on, a player's pieces
+  may not cross from the track into their home column until that player has captured an
+  opponent's piece; until then such a move is simply not in `legalMoves`, so the piece waits at
+  its gate (step 51 at most). One capture opens the home column to **all** that player's pieces
+  for the rest of the match. A refused move at the gate answers `ILLEGAL_MOVE`.
+- The host sets it on create, in `rules`, like any other rule. Our setup screen sends it, on by
+  default.
+- The snapshot does **not** say whether a player has captured yet, so the front end shows the
+  rule (in the rules summary) but no per-player "locked" mark. If one is wanted, it needs a new
+  field from the backend first.
+- A client must treat a missing `captureToEnterHome` as off: a server older than 1.3.0 doesn't
+  play the rule.
+- The live server's 1.3.0 also adds data to `game:event` and a `difficulty` on computer players.
+  Clients ignore fields they don't use (§4), so this front end still works with it; the full
+  contract check against 1.3.0 is our D5 task I3.
 
 ### Decided 2026-11-21
 

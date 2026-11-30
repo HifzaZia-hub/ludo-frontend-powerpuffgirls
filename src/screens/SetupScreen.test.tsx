@@ -12,6 +12,10 @@ const CREATED: { ok: true; data: CreateRoomResponse } = {
   data: { v: "1.0.0", roomCode: "K7QX2M", playerId: "p1", sessionToken: "t", room: makeRoom() },
 };
 
+function houseRule(): HTMLElement {
+  return screen.getByRole("switch", { name: "Capture before going home" });
+}
+
 function renderSetup() {
   const adapter = new FakeAdapter();
   adapter.createRoomResult = CREATED;
@@ -40,7 +44,13 @@ describe("SetupScreen", () => {
     await user.click(startButton());
 
     expect(adapter.createRequests).toEqual([
-      { displayName: "Rida", mode: "HUMAN_VS_HUMAN", seats: 2, colour: "RED" },
+      {
+        displayName: "Rida",
+        mode: "HUMAN_VS_HUMAN",
+        seats: 2,
+        rules: { captureToEnterHome: true },
+        colour: "RED",
+      },
     ]);
     expect(useUiStore.getState().screen).toBe("lobby");
   });
@@ -54,7 +64,14 @@ describe("SetupScreen", () => {
     await user.click(startButton());
 
     expect(adapter.createRequests).toEqual([
-      { displayName: "Maryam", mode: "HUMAN_VS_AI", seats: 4, aiDifficulty: "EASY", colour: "RED" },
+      {
+        displayName: "Maryam",
+        mode: "HUMAN_VS_AI",
+        seats: 4,
+        aiDifficulty: "EASY",
+        rules: { captureToEnterHome: true },
+        colour: "RED",
+      },
     ]);
   });
 
@@ -193,6 +210,7 @@ describe("SetupScreen", () => {
           difficulty: "EASY",
           name: "Rida",
           colour: "BLUE",
+          captureToEnterHome: false,
         },
       });
 
@@ -202,6 +220,7 @@ describe("SetupScreen", () => {
       expect(isChosen("Play with friends")).toBe(true);
       expect(isChosen("Blue")).toBe(true);
       expect(nameField().value).toBe("Rida");
+      expect(houseRule().getAttribute("aria-checked")).toBe("false");
     });
 
     it("remembers what was sent, in memory only", async () => {
@@ -217,6 +236,7 @@ describe("SetupScreen", () => {
         difficulty: "NORMAL",
         name: "Maryam",
         colour: "RED",
+        captureToEnterHome: true,
       });
       expect(localStorage.length).toBe(stored);
     });
@@ -244,13 +264,42 @@ describe("SetupScreen", () => {
     await user.tab(); // to the chosen colour
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Red" }));
     await user.keyboard("{ArrowRight}");
+    await user.tab(); // to the house rule
+    expect(document.activeElement).toBe(houseRule());
+    await user.keyboard(" "); // turn it off
     await user.tab(); // to Back
     await user.tab(); // to Start
     expect(document.activeElement).toBe(startButton());
     await user.keyboard("{Enter}");
 
     expect(adapter.createRequests).toEqual([
-      { displayName: "Rida", mode: "HUMAN_VS_HUMAN", seats: 3, colour: "GREEN" },
+      {
+        displayName: "Rida",
+        mode: "HUMAN_VS_HUMAN",
+        seats: 3,
+        rules: { captureToEnterHome: false },
+        colour: "GREEN",
+      },
     ]);
+  });
+
+  // The server plays the rule. Setup only asks for it, on by default like the LGS.
+  describe("capture before going home", () => {
+    it("is on by default and says what it means", () => {
+      renderSetup();
+
+      expect(houseRule().getAttribute("aria-checked")).toBe("true");
+      expect(screen.getByText(/only after you capture a piece/)).toBeTruthy();
+    });
+
+    it("asks for the rule to be off when the host turns it off", async () => {
+      const { adapter, user } = renderSetup();
+
+      await user.click(houseRule());
+      await user.type(nameField(), "Hamza");
+      await user.click(startButton());
+
+      expect(adapter.createRequests[0]?.rules).toEqual({ captureToEnterHome: false });
+    });
   });
 });

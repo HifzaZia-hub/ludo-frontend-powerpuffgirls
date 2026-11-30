@@ -107,6 +107,9 @@ export const SETUP_TEXT = {
   easy: "Easy",
   normal: "Normal",
   colour: "Your colour",
+  houseRule: "House rule",
+  captureToEnterHome: "Capture before going home",
+  captureToEnterHomeHint: "Your pieces can go into the home column only after you capture a piece.",
   start: "Start",
   back: "Back",
 } as const;
@@ -325,6 +328,9 @@ export const RULES_TEXT = {
   captureWithSafe: (count: number) =>
     `Land on another player's piece to send it back to base, except on the ${count} safe squares.`,
   exactRoll: "You need the exact number to reach home.",
+  // captureToEnterHome: one line with the exact roll, as both are about going home (8 lines max).
+  exactRollAfterCapture:
+    "Before your pieces can go home, you must capture another player's piece. Then you need the exact number to get there.",
   bonusOnSix: "Rolling a 6 gives you another turn.",
   bonusOnCapture: "Capturing a piece gives you another turn.",
   bonusOnFinish: "Getting a piece home gives you another turn.",

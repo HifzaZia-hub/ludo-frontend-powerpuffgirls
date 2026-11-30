@@ -9,6 +9,7 @@ import { FormRow } from "@/components/FormRow";
 import { Icon } from "@/components/Icon";
 import { SegmentedControl, type SegmentedOption } from "@/components/SegmentedControl";
 import { TextField } from "@/components/TextField";
+import { Toggle } from "@/components/Toggle";
 import { COLOURS, HOST_COLOUR } from "@/config/players";
 import type { Colour, Difficulty, GameMode } from "@/contract/types";
 import { INVALID_NAME_MESSAGE, SETUP_TEXT } from "@/feedback/copy";
@@ -54,6 +55,8 @@ export function SetupScreen({ store }: SetupScreenProps) {
   const [name, setName] = useState(last?.name ?? "");
   // FR-SYS-01, D2 FR-06: the server builds the room's colours clockwise from this one.
   const [colour, setColour] = useState<Colour>(last?.colour ?? HOST_COLOUR);
+  // The server plays the rule; this only asks for it. On by default, like the LGS.
+  const [captureToEnterHome, setCaptureToEnterHome] = useState(last?.captureToEnterHome ?? true);
   const [nameError, setNameError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const nameFieldRef = useRef<HTMLInputElement>(null);
@@ -70,12 +73,13 @@ export function SetupScreen({ store }: SetupScreenProps) {
 
     setNameError(null);
     setSubmitting(true);
-    rememberSetup({ seats, mode, difficulty, name: name.trim(), colour });
+    rememberSetup({ seats, mode, difficulty, name: name.trim(), colour, captureToEnterHome });
     const result = await createRoom({
       displayName: name.trim(),
       mode,
       seats: SEAT_COUNTS[seats],
       ...(mode === "HUMAN_VS_AI" ? { aiDifficulty: difficulty } : {}),
+      rules: { captureToEnterHome },
       colour,
     });
     if (result.ok) {
@@ -161,6 +165,16 @@ export function SetupScreen({ store }: SetupScreenProps) {
               onChange={setColour}
               disabled={submitting}
             />
+          </FormRow>
+
+          <FormRow label={SETUP_TEXT.houseRule} icon="shield">
+            <Toggle
+              label={SETUP_TEXT.captureToEnterHome}
+              checked={captureToEnterHome}
+              onChange={setCaptureToEnterHome}
+              disabled={submitting}
+            />
+            <p className="-mt-1 text-xs text-mid">{SETUP_TEXT.captureToEnterHomeHint}</p>
           </FormRow>
 
           <div className="mt-1 flex items-center justify-between gap-2 border-t border-soft pt-4">

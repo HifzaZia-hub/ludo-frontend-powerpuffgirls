@@ -9,6 +9,7 @@ export const defaultRules: RuleConfig = {
   bonusOnSix: true,
   bonusOnCapture: true,
   bonusOnFinish: true,
+  captureToEnterHome: true,
   safeSquares: [0, 8, 13, 21, 26, 34, 39, 47],
   autoMoveSingleOption: false,
   aiDelayMs: 700,

@@ -48,6 +48,7 @@ export const DEFAULT_RULES: RuleConfig = {
   bonusOnSix: true,
   bonusOnCapture: true,
   bonusOnFinish: true,
+  captureToEnterHome: true,
   safeSquares: [0, 8, 13, 21, 26, 34, 39, 47],
   autoMoveSingleOption: false,
   aiDelayMs: 700,
@@ -89,6 +90,9 @@ export interface Match {
   seed: string; // never leaves the server while the match is running
   seedHash: string;
   draws: number; // how many random numbers this seed has produced
+  // Players who have captured a piece, so their pieces may enter the home column when
+  // captureToEnterHome is on. Never sent: like the LGS, the snapshot doesn't say.
+  homeUnlocked: string[];
   winnerId?: string;
   ranking?: string[];
 }
@@ -150,6 +154,7 @@ export function createMatch(input: NewMatch): Match {
     seed,
     seedHash: createHash("sha256").update(seed).digest("hex"),
     draws: 0,
+    homeUnlocked: [],
   };
 }
 
@@ -195,11 +200,19 @@ function capturesAt(match: Match, colour: Colour, toStep: number): string[] {
     .map((piece) => piece.id);
 }
 
+/** captureToEnterHome: true while this player still has to capture before entering home. */
+export function homeLocked(match: Match, playerId: string): boolean {
+  return match.rules.captureToEnterHome && !match.homeUnlocked.includes(playerId);
+}
+
 export function computeLegalMoves(match: Match, roll: number): LegalMove[] {
-  const { colour } = activePlayer(match);
+  const { id, colour } = activePlayer(match);
+  const locked = homeLocked(match, id);
   return piecesOf(match, colour).flatMap((piece) => {
     const toStep = destinationStep(piece.step, roll);
     if (toStep === null) return [];
+    // A locked piece waits at its gate: it may not cross from the track into the home column.
+    if (locked && piece.step <= LAST_TRACK_STEP && toStep > LAST_TRACK_STEP) return [];
     return [
       {
         pieceId: piece.id,
@@ -274,6 +287,10 @@ export function applyMove(match: Match, move: LegalMove): EventType[] {
     if (captured) placePiece(captured, YARD_STEP);
     events.push("CAPTURED");
   }
+  // captureToEnterHome: one capture opens the home column to all this player's pieces.
+  if (move.captures.length > 0 && !match.homeUnlocked.includes(player.id)) {
+    match.homeUnlocked.push(player.id);
+  }
 
   const finished = move.toStep === HOME_STEP;
   if (finished) {
@@ -323,6 +340,11 @@ function illegalMoveReason(match: Match, piece: Piece): string {
   if (piece.colour !== colour) return "That piece belongs to another player.";
   if (piece.step === HOME_STEP) return "That piece is already home.";
   if (piece.step === YARD_STEP) return "A piece needs a 6 to leave the yard.";
+  const roll = match.turn.lastRoll ?? 0;
+  const crossesGate = piece.step <= LAST_TRACK_STEP && piece.step + roll > LAST_TRACK_STEP;
+  if (homeLocked(match, match.turn.activePlayerId) && crossesGate) {
+    return "Capture another player's piece before your pieces can go home.";
+  }
   return "That piece needs an exact roll to reach home.";
 }
 
