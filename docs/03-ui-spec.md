@@ -180,8 +180,16 @@ shape+colour, name, "(you)" / "Computer" / "Offline — computer playing",
 and three counts: **Base · Track · Home** from `progressCounts()`.
 The active player's card is lifted with a ring.
 
-**Turn indicator** (FR-SYS-02) — text, not just colour:
-"Your turn — roll the dice", "Hamza's turn", "Computer is thinking…".
+**Turn indicator** (FR-SYS-02) — text, not just colour, saying what the player must do:
+"Your turn — roll the dice", "Hamza's turn to roll", "Hamza's turn to move",
+"Computer 1 is thinking…".
+
+**Turn change** (FR-SYS-02, FR-SYS-05) — so every player knows whose turn it is, each new turn
+adds a line to the message area ("Hamza's turn to roll the dice." or "Your turn to roll the
+dice.") and shows a short banner over the board ("Hamza's turn", "Your turn!") for about a
+second. The banner waits for the move before it to finish walking, is hidden from screen readers
+(the message area already announces it), and is left out when "No move possible — turn skipped"
+is showing from the same change.
 
 **Dice** (FR-SYS-02, NFR-SYS-05) — big button, "Roll" label.
 Enabled only when the selector says I may roll. Shows the server's value,
@@ -283,6 +291,7 @@ Use player **names**, not colours, so the text works for colour-blind players.
 | `BONUS_TURN` | "<Name> rolls again!" |
 | `TURN_PASSED` | "<Name> can't move. Turn skipped." |
 | `TURN_FORFEITED` | "Three 6s in a row — <Name>'s turn is over." |
+| `TURN_CHANGED` | "<Name>'s turn to roll the dice." or, for you, "Your turn to roll the dice." (not when it comes with `GAME_STARTED`, which already names who goes first) |
 | `PLAYER_DISCONNECTED` | "<Name> left. The computer will play for them." |
 | `PLAYER_RECONNECTED` | "<Name> is back." |
 | `GAME_OVER` | "<Name> wins!" |

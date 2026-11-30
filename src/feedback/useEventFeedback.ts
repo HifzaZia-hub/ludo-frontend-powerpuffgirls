@@ -164,6 +164,7 @@ function stepsFor(
   before: GameStateSnapshot | null,
   after: GameStateSnapshot,
   { myPlayerId, timings }: Context,
+  hidesTurnBanner: boolean,
 ): Step[] {
   const actorId = before?.turn.activePlayerId;
 
@@ -200,6 +201,16 @@ function stepsFor(
     case "BONUS_TURN":
       // Nobody needs telling to roll again unless it's them. Everyone else gets the message.
       return [{ ms: 0, line, banner: actorId === myPlayerId ? BANNER_TEXT.rollAgain : undefined }];
+    case "TURN_CHANGED": {
+      // Everyone sees whose turn it is now. The line comes from eventToMessage; the banner
+      // says the same over the board, unless "turn skipped" is showing from this same change.
+      const next = after.players.find(({ id }) => id === after.turn.activePlayerId);
+      let banner: string | undefined;
+      if (next && !hidesTurnBanner) {
+        banner = next.id === myPlayerId ? BANNER_TEXT.yourTurn : BANNER_TEXT.turn(next.name);
+      }
+      return [{ ms: 0, line, banner }];
+    }
     case "TURN_PASSED":
       return [{ ms: 0, line, banner: BANNER_TEXT.noMove }];
     case "TURN_FORFEITED":
@@ -242,6 +253,9 @@ function buildSteps(
   if (has("PIECE_FINISHED")) mergedOn = "PIECE_FINISHED";
   if (has("CAPTURED")) mergedOn = "CAPTURED";
 
+  // The "turn skipped" banner from this change would be covered at once by the new turn's banner.
+  const hidesTurnBanner = has("TURN_PASSED");
+
   let captures = 0;
   let mergedPlaced = false;
   return events.flatMap((event) => {
@@ -259,10 +273,14 @@ function buildSteps(
         line = { text: merged, replacesRoll: true };
       }
     } else {
-      const text = eventToMessage(event, before, after, captureIndex);
+      // GAME_STARTED already names who goes first, so a turn line in the same change would repeat it.
+      const repeatsStart = event.type === "TURN_CHANGED" && has("GAME_STARTED");
+      const text = repeatsStart
+        ? null
+        : eventToMessage(event, before, after, captureIndex, context.myPlayerId);
       if (text !== null) line = { text, replacesRoll: false };
     }
-    return stepsFor(event, captureIndex, line, before, after, context);
+    return stepsFor(event, captureIndex, line, before, after, context, hidesTurnBanner);
   });
 }
 
