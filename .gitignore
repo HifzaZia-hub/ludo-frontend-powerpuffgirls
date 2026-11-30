@@ -16,6 +16,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# The backend team's live server, for npm run dev:live. Only a public address, nothing secret.
+!.env.live
 
 # Claude Code: each person keeps their own settings, commands and skills locally.
 .claude/

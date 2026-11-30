@@ -16,6 +16,11 @@ mock server.
    its own ports and should end with **PASSED**.
 5. Open http://localhost:5173 in Chrome at 100% zoom, and close other tabs.
 
+**On the real server instead:** open https://ludo-frontend-powerpuffgirls.vercel.app, or run
+`npm.cmd run dev:live`. Open it a minute early: the server sleeps when idle, and the page wakes it
+("Waking up the game server…"). Step 8's quick win needs our mock's debug routes, so on the real
+server, play to the end or skip it.
+
 ## The demo
 
 1. **Main screen → How to play.** The rules text is built from the rules the server sends, so it

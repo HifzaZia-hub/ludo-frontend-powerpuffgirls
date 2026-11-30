@@ -171,7 +171,7 @@ npm install
 cp .env.example .env
 ```
 
-`.env` holds one setting, `VITE_SERVER_URL`. The example points at the mock server on `http://localhost:3001`. To use the real game server, change it to that server's address.
+`.env` holds one setting, `VITE_SERVER_URL`. The example points at the mock server on `http://localhost:3001`. To play on the backend team's live server instead, run `npm run dev:live`, which uses `.env.live`. That server sleeps when nobody plays; the app wakes it as the page opens, which can take up to a minute.
 
 4️⃣ **Start the mock server and the app**, each in its own terminal
 
@@ -210,7 +210,8 @@ The rules the server plays by: a piece leaves its base only on a 6, a 6 gives an
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Starts the app with live reload |
+| `npm run dev` | Starts the app with live reload, against our mock server |
+| `npm run dev:live` | The same, against the backend team's live server (`.env.live`) |
 | `npm run build` | Type-checks, then builds to `dist/` |
 | `npm run preview` | Serves the built app |
 | `npm run typecheck` | Runs the TypeScript checks (app and mock server) |
@@ -220,6 +221,7 @@ The rules the server plays by: a piece leaves its base only on a 6, a 6 gives an
 | `npm run mock` | Starts the mock game server on port 3001 |
 | `npm run mock:debug` | The same, plus `/debug` routes to force rolls, set up scenes such as a near win, and change rules |
 | `npm run e2e -- <mode>` | Plays real games in a real browser; see [Testing](#-testing) |
+| `npm run e2e -- live --server <url>` | Plays a game on a real server, such as the backend's live one |
 
 ---
 
