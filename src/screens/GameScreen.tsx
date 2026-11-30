@@ -15,7 +15,7 @@ import { StatusPanel, type StatusPanelPlayer } from "@/components/StatusPanel";
 import { StillThereDialog } from "@/components/StillThereDialog";
 import { TopBar, type TurnDisplay } from "@/components/TopBar";
 import { SHOW_SESSION_SCORE } from "@/config/app";
-import type { Player } from "@/contract/types";
+import type { Player, TurnPhase } from "@/contract/types";
 import { CONFIRM_TEXT, GAME_TEXT, MESSAGES, TURN_TEXT, type PLAYER_TAGS } from "@/feedback/copy";
 import { diceTumbleMs, eventTimings, pieceTweenSeconds } from "@/feedback/motion";
 import { useEventFeedback } from "@/feedback/useEventFeedback";
@@ -46,8 +46,11 @@ function playerTag(player: Player, myPlayerId: string | null): keyof typeof PLAY
   return player.id === myPlayerId ? "you" : undefined;
 }
 
-function turnText(kind: TurnKind, name: string): string {
-  if (kind === "human") return TURN_TEXT.human(name);
+function turnText(kind: TurnKind, name: string, phase: TurnPhase): string {
+  if (kind === "human") {
+    return phase === "AWAITING_ROLL" ? TURN_TEXT.humanRoll(name) : TURN_TEXT.humanMove(name);
+  }
+  if (kind === "computer") return TURN_TEXT.computer(name);
   if (kind === "noMove") return MESSAGES.turnPassed(name);
   return TURN_TEXT[kind];
 }
@@ -169,7 +172,9 @@ export function GameScreen({ store }: GameScreenProps) {
     shownKind && activePlayer
       ? {
           colour: activePlayer.colour,
-          text: picked ? TURN_TEXT.myConfirm : turnText(shownKind, activePlayer.name),
+          text: picked
+            ? TURN_TEXT.myConfirm
+            : turnText(shownKind, activePlayer.name, snapshot?.turn.phase ?? "AWAITING_ROLL"),
           thinking: shownKind === "computer",
         }
       : null;

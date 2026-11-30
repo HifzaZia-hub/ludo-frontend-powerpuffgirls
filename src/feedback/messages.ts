@@ -46,10 +46,18 @@ export function eventToMessage(
   before: GameStateSnapshot | null,
   after: GameStateSnapshot,
   captureIndex = 0,
+  myPlayerId: string | null = null,
 ): string | null {
   if (event.type === "GAME_STARTED") {
     const first = playerNamed(after, after.turn.activePlayerId);
     return first ? MESSAGES.gameStarted(first.name) : null;
+  }
+  // Read from the state that came with the event, so it is right even across a version gap:
+  // whoever the server made active is whose turn it is.
+  if (event.type === "TURN_CHANGED") {
+    const next = playerNamed(after, after.turn.activePlayerId);
+    if (!next) return null;
+    return next.id === myPlayerId ? MESSAGES.yourTurn : MESSAGES.turnChanged(next.name);
   }
   if (event.type === "GAME_OVER") {
     const winner = playerNamed(after, after.winnerId);
@@ -93,7 +101,7 @@ export function eventToMessage(
       return back ? MESSAGES.playerReconnected(back.name) : null;
     }
     default:
-      return null; // TURN_CHANGED and the rest have no template (§6)
+      return null; // the rest have no template (§6)
   }
 }
 

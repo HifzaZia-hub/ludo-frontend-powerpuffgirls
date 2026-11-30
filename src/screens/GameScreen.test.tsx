@@ -81,7 +81,7 @@ describe("GameScreen", () => {
     expect(screen.getByRole("region", { name: "Players" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Messages" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /dice/i })).toBeTruthy();
-    expect(screen.getByText("Hamza's turn")).toBeTruthy();
+    expect(screen.getByText("Hamza's turn to roll")).toBeTruthy();
   });
 
   // FR-SYS-06: the numbers are written out here so the test doesn't repeat the code it checks.
@@ -145,7 +145,7 @@ describe("GameScreen", () => {
   it("names the active player in words and marks only their card", () => {
     const { container } = renderGame(fixture("spread"));
 
-    expect(screen.getByText("Hamza's turn")).toBeTruthy();
+    expect(screen.getByText("Hamza's turn to roll")).toBeTruthy();
     const active = container.querySelectorAll('[aria-current="true"]');
     expect(active).toHaveLength(1);
     expect(active[0]?.textContent).toContain("Hamza");
@@ -160,7 +160,7 @@ describe("GameScreen", () => {
   it("doesn't claim anyone's turn once the match isn't running", () => {
     renderGame({ ...fixture("spread"), status: "FINISHED" });
 
-    expect(screen.queryByText("Hamza's turn")).toBeNull();
+    expect(screen.queryByText(/Hamza's turn/)).toBeNull();
   });
 
   it("tags you, computers and players who dropped out", () => {
@@ -421,18 +421,33 @@ describe("GameScreen", () => {
         expect(screen.getByText("Hamza can't move. Turn skipped.")).toBeTruthy();
       });
 
-      it("names another person", () => {
+      it("names another person, and what they have to do", () => {
         const { container } = renderLive(onTurnOf("p2"));
 
-        expect(screen.getByText("Hamza's turn")).toBeTruthy();
+        expect(screen.getByText("Hamza's turn to roll")).toBeTruthy();
         expect(container.querySelector("[data-thinking]")).toBeNull();
       });
 
+      it("says when another person is choosing a move", () => {
+        renderLive({
+          ...start,
+          turn: {
+            ...start.turn,
+            activePlayerId: "p2",
+            phase: "AWAITING_MOVE",
+            lastRoll: 6,
+            legalMoves: [{ pieceId: "G1", fromStep: 0, toStep: 1, captures: [] }],
+          },
+        });
+
+        expect(screen.getByText("Hamza's turn to move")).toBeTruthy();
+      });
+
       // FR-SYS-07
-      it("says a computer is thinking, with the dots", () => {
+      it("says which computer is thinking, with the dots", () => {
         const { container } = renderLive(onTurnOf("p4"));
 
-        expect(screen.getByText("Computer is thinking…")).toBeTruthy();
+        expect(screen.getByText("Computer 1 is thinking…")).toBeTruthy();
         expect(container.querySelector("[data-thinking]")).not.toBeNull();
       });
 

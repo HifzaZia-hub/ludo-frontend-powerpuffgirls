@@ -29,7 +29,8 @@ mock server.
    - "Your turn — now press Move" after picking a piece;
    - the message log;
    - the player cards counting Base, Track and Home;
-   - "Computer is thinking…" during the computers' turns.
+   - "Computer 1 is thinking…" during the computers' turns, and a line and a short banner each
+     time the turn passes to someone ("Hamza's turn to roll the dice.").
 4. **Switch to the keyboard:** R rolls, 1–4 picks a piece, Enter moves, ? opens the rules
    (NFR-SYS-08).
 5. **Refresh the page (F5) mid-game.** "Rejoining your game…", then the same board and turn
