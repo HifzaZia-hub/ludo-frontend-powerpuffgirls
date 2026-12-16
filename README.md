@@ -324,7 +324,7 @@ Some measured results: every press shows a response by the next frame (35 ms at 
 | [`docs/06-d3-v1.1-changes.md`](docs/06-d3-v1.1-changes.md) | What changed between D3 v1.0 and v1.1 |
 | [`docs/07-demo-script.md`](docs/07-demo-script.md) | A 10-minute demo, step by step |
 | [`docs/evidence/`](docs/evidence/) | Screenshots and notes behind each result |
-| [`docs/d1`](docs/d1/D1.pdf) · [`docs/d2`](docs/d2/D2.pdf) · [`docs/d3`](docs/d3/D3_v1.1.pdf) | Our course deliverables |
+| [`docs/d1`](docs/d1/D1.pdf) · [`docs/d2`](docs/d2/D2.pdf) · [`docs/d3`](docs/d3/D3_v1.1.pdf) · [`docs/d4`](docs/d4/D4.pdf) · [`docs/d5`](docs/d5/D5.pdf) | Our course deliverables |
 
 **Project management:** [meeting notes](docs/meetings/), [Trello board](docs/trello/), [burndown chart](docs/burndown.md), [wireframes](docs/wireframes/) and [requirement notes](docs/requirements/).
 
