@@ -376,7 +376,11 @@ export function toSnapshot(match: Match): GameStateSnapshot {
     version: match.version,
     status: match.status,
     rules: match.rules,
-    players: match.players,
+    // Contract §5 (decided 2026-12-17): board colour order from Red, as the LGS 1.3.0 sends it.
+    // The match keeps seat order for its turns; both go round the board the same way.
+    players: [...match.players].sort(
+      (a, b) => COLOUR_ORDER.indexOf(a.colour) - COLOUR_ORDER.indexOf(b.colour),
+    ),
     pieces: match.pieces,
     turn: match.turn,
     seedHash: match.seedHash,

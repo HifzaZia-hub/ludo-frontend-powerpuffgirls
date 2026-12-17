@@ -2,7 +2,7 @@
 
 import { defaultRules } from "../src/config/defaultRules";
 import { squareForStep } from "../src/config/geometry";
-import type { Difficulty, LegalMove, Piece, Player, RuleConfig } from "../src/contract/types";
+import type { Colour, Difficulty, LegalMove, Piece, Player, RuleConfig } from "../src/contract/types";
 import { chooseMove, scoreMove } from "./ai";
 import {
   applyMove,
@@ -22,8 +22,8 @@ import {
   type Match,
 } from "./game";
 
-function makePlayers(count: 2 | 3 | 4): Player[] {
-  return roomColours(count).map((colour, index) => ({
+function makePlayers(count: 2 | 3 | 4, hostColour: Colour = "RED"): Player[] {
+  return roomColours(count, hostColour).map((colour, index) => ({
     id: `p${index + 1}`,
     name: `Player ${index + 1}`,
     colour,
@@ -366,6 +366,26 @@ describe("turn order", () => {
     passTurn(match);
     seen.push(match.turn.activePlayerId);
     expect(seen).toEqual(["p1", "p2", "p1"]);
+  });
+
+  it("sends players in board colour order from Red, as the LGS does (decided 2026-12-17)", () => {
+    // A 3-seat room whose host is Blue: seats go Blue, Red, Green, clockwise from the host.
+    const match = createMatch({
+      roomCode: "ABC234",
+      rules: structuredClone(DEFAULT_RULES),
+      players: makePlayers(3, "BLUE"),
+      seed: "test-seed",
+    });
+    expect(match.players.map(({ colour }) => colour)).toEqual(["BLUE", "RED", "GREEN"]);
+    expect(toSnapshot(match).players.map(({ colour }) => colour)).toEqual(["RED", "GREEN", "BLUE"]);
+
+    // Same cycle round the board, so the turns still go host, then clockwise.
+    const seen = [match.turn.activePlayerId];
+    for (let index = 0; index < 3; index += 1) {
+      passTurn(match);
+      seen.push(match.turn.activePlayerId);
+    }
+    expect(seen).toEqual(["p1", "p2", "p3", "p1"]);
   });
 
   it("uses no deadline when the timer is off", () => {

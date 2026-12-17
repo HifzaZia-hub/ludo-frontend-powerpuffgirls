@@ -155,8 +155,9 @@ async function contract() {
   note(snap?.pieces?.length === 8, "8 pieces in a 2-player game", String(snap?.pieces?.length));
   note(/^[0-9a-f]{64}$/.test(snap?.seedHash ?? ""), "seedHash is 64 lower-case hex digits");
   note(!("seed" in (snap ?? {})), "no seed while the match runs");
-  // Our contract lists players in seat order from the host; record what this server does.
-  note(null, "order of players (host is BLUE)", (snap?.players ?? []).map((p) => p.colour).join(","));
+  // §5 (decided 2026-12-17): board colour order from Red, so a Blue host with Green gives GREEN,BLUE.
+  const playerOrder = (snap?.players ?? []).map((p) => p.colour).join(",");
+  note(playerOrder === "GREEN,BLUE", "players in board colour order from Red (host is BLUE)", playerOrder);
   const firstEvent = host.log.find((m) => m.ev === "game:event");
   shape("game:event envelope", firstEvent?.payload, ["v", "version", "type", "data"]);
   note(firstEvent?.payload?.type === "GAME_STARTED", "first event is GAME_STARTED", firstEvent?.payload?.type);
