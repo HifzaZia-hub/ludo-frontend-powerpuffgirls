@@ -53,7 +53,18 @@ browser-level refresh and second-tab checks. All of them pass on our mock server
 
 The one difference from this contract: the live server lists `players` in board colour order from
 Red (`GREEN,BLUE` when the host is Blue), where this contract says seat order from the host. Turns
-still go round in the same cycle, so only the first name in the status panel differs.
+still go round in the same cycle, so only the first name in the status panel differs. On
+2026-12-17 we adopted the server's order into the contract and the mock server (below).
+
+## Checked again on 2026-12-17, after adopting the server's order of `players`
+
+| Check | Result |
+|---|---|
+| `GET /api/v1/health` | 200 in 0.96 s, `{"status":"ok","version":"1.3.0"}` |
+| `npm run e2e -- live --app https://ludo-frontend-powerpuffgirls.vercel.app` (the deployed site) | passed: 24 rolls and 2 moves in 228 s, no error screen, no console errors, Chrome 158 |
+| `node scripts/live-check.mjs contract`, before the change | **53 ok, 0 failed**, 7 observations, as on 2026-12-16 |
+| `node scripts/live-check.mjs contract`, after the change: the order of `players` is now a check | **54 ok, 0 failed**, 6 observations; `players` came as `GREEN,BLUE` |
+| The same check against our mock server (`npm run mock`, then `node scripts/live-check.mjs contract http://localhost:3001`) | **54 ok, 0 failed**: the mock and the live server agree on every check |
 
 ## How to run it
 

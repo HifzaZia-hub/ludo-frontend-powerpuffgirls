@@ -280,7 +280,7 @@ export interface GameStateSnapshot {
   version: number;
   status: RoomStatus;
   rules: RuleConfig;
-  players: Player[];             // in seat order, which is turn order (see below)
+  players: Player[];             // board colour order from Red: the turn cycle (see below)
   pieces: Piece[];
   turn: TurnState;
   seedHash: string;              // SHA-256 of the seed's UTF-8 text, as 64 lower-case hex digits
@@ -312,9 +312,10 @@ export interface ServerError {
 ```
 
 Rules about these fields (decided 2026-11-21):
-- **Turn order.** `players` is in seat order, clockwise round the board. Turns go through it in that
-  order and wrap round, starting from whoever `turn.activePlayerId` names. The status panel shows
-  the array as sent and never sorts it.
+- **Turn order.** `players` is in board colour order, clockwise round the board from Red (`RED`,
+  `GREEN`, `YELLOW`, `BLUE`, leaving out colours not in the game), as the LGS sends it (changed
+  2026-12-17, see §8). Turns go through it in that order and wrap round, starting from whoever
+  `turn.activePlayerId` names. The status panel shows the array as sent and never sorts it.
 - **A roll with no legal move.** The state stays in `AWAITING_MOVE` with an empty `legalMoves` for
   about 1 second, so the player sees the roll. Then one change sends `TURN_PASSED` and
   `TURN_CHANGED`. A `game:roll` during that pause gets `ALREADY_ROLLED`. The message
@@ -411,7 +412,18 @@ working example of the whole contract. Each decision is written into the section
 - [x] **The full contract check against LGS 1.3.0** (our D5 task I3): done 2026-12-16, 53 checks
       passed (`scripts/live-check.mjs`, `evidence/live-server-checks.md`). The live server is ahead
       of this document; see "Decided 2026-11-30" below. One difference: it lists `players` in colour
-      order from Red, not seat order from the host; the turn cycle is the same.
+      order from Red, not seat order from the host; the turn cycle is the same. We adopted the
+      server's order on 2026-12-17 (below).
+
+### Decided 2026-12-17: the order of `players`
+
+The live LGS 1.3.0 sends `GameStateSnapshot.players` in board colour order from Red: a 2-seat room
+whose host is Blue gives `GREEN, BLUE`, where this contract said seat order from the host
+(`BLUE, GREEN`). Both orders go round the board the same way, so the turns are the same; only the
+first name in the status panel differs. We took the server's order instead of asking for a new
+release: the front end shows the array as sent, so it needs no change. §5 now says so, our mock
+server sends the same order (`toSnapshot` in `mock-server/game.ts`), and `scripts/live-check.mjs`
+checks it. The seats of a `RoomSnapshot` keep seat order, as before; the live server agrees.
 
 ### Decided 2026-11-30: capture before going home
 
@@ -458,7 +470,8 @@ says otherwise.
       `LgsAdapter` still accepts a missing version on `room:addAi`, `room:leave` and `state:sync`.
 - [x] **Refused socket connection**: a `ServerError` in the `data` of socket.io's `connect_error`
       (§7).
-- [x] **`players` order**: seat order, which is turn order (§5).
+- [x] **`players` order**: seat order, which is turn order (§5). Changed on 2026-12-17 to board
+      colour order from Red, as the LGS sends it.
 - [x] **Ack or state first**: the change's events and state, then the ack (§3).
 - [x] **`turn.lastRoll`**: kept until the next roll, also after the turn has passed (§5).
 - [x] **A roll with no legal move**: about 1 second in `AWAITING_MOVE` with an empty `legalMoves`,
