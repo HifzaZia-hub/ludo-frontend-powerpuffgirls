@@ -33,7 +33,27 @@ It reports contract 1.3.0 where ours says 1.0.0. It adds data to `game:event`, a
 computer players, and `rules.captureToEnterHome`; the app ignores what it doesn't use, and all of
 the checks above passed. It sends `TURN_PASSED` with the roll and `TURN_CHANGED` about a second
 later as its own change, where our mock sends both together; the app handles both. The full
-contract check against 1.3.0 is still our D5 task I3.
+contract check against 1.3.0 was still our D5 task I3 then; it was done on 2026-12-16 (below).
+
+## Checked again on 2026-12-16, with the contract check (D5 task I3)
+
+`scripts/live-check.mjs` talks to the server directly, with no browser and no rules of its own. Each
+run makes its own room and leaves it.
+
+| Check | Result |
+|---|---|
+| `npm run e2e -- live --app https://ludo-frontend-powerpuffgirls.vercel.app` (the deployed site) | passed: 5 rolls and 2 moves in 28 s, Chrome 158 |
+| `npm run e2e -- live --server https://ludo-game-server-3my6.onrender.com` (this repository, port 5173) | passed: 24 rolls and 2 moves in 173 s, Chrome 158 |
+| `node scripts/live-check.mjs contract`: every REST route, connecting, and the commands of a game's start and first turn, each reply compared with this contract field by field | **53 ok, 0 failed**, 7 observations. 25 REST checks (shapes, rule settings, the code alphabet, colours clockwise from the host, R13 on by default, no token in the preview, and `INVALID_PAYLOAD`, `INVALID_RULES`, `ROOM_NOT_FOUND`, `INVALID_CODE`, `NAME_TAKEN`, `COLOUR_TAKEN`, `ROOM_FULL`); 3 on connecting; 10 on commands and acks (`NOT_HOST`, `NOT_YOUR_TURN`, `ROLL_REQUIRED`, `ALREADY_ROLLED`, `requestId` echoed, `state:sync`, `room:leave`); 15 on game states and events (shapes, 64-digit `seedHash`, no `seed` during the match, `GAME_STARTED` first, event before state, version up by exactly 1, `TURN_PASSED` and `TURN_CHANGED` after a roll with no move) |
+| `node scripts/live-check.mjs game`, run twice: a whole game against the computer, with a reconnect during our own turn and a second connection with the same session | **13 ok, 0 failed** each time. 98 s and 94 s; final versions 299 and 290; the computer won both. The revealed seed matched the published hash; the stand-in played while we were away and `state:sync` brought us back (versions 38 to 43, and 34 to 45); the first connection got `session:replaced`; every new `game:state` was exactly one version after the last (297 and 282 states; the one repeat is the copy sent in answer to `state:sync`, which the app drops) |
+| Command round trip from a laptop to Render, internet included | medians 329 and 331 ms, 95th percentiles 605 and 710 ms |
+
+Not checked on the live server yet: `room:addAi`, `game:restart`, a turn timer running out, and the
+browser-level refresh and second-tab checks. All of them pass on our mock server.
+
+The one difference from this contract: the live server lists `players` in board colour order from
+Red (`GREEN,BLUE` when the host is Blue), where this contract says seat order from the host. Turns
+still go round in the same cycle, so only the first name in the status panel differs.
 
 ## How to run it
 
@@ -41,3 +61,5 @@ contract check against 1.3.0 is still our D5 task I3.
 - The browser check against it: `npm run e2e -- live --server https://ludo-game-server-3my6.onrender.com`
   (stop `npm run dev` first: that server only accepts browsers on port 5173).
 - The browser check against the deployed site: `npm run e2e -- live --app https://ludo-frontend-powerpuffgirls.vercel.app`.
+- The contract check: `node scripts/live-check.mjs contract` (add a server address to check another server).
+- A whole game: `node scripts/live-check.mjs game`.
