@@ -222,6 +222,7 @@ The rules the server plays by: a piece leaves its base only on a 6, a 6 gives an
 | `npm run mock:debug` | The same, plus `/debug` routes to force rolls, set up scenes such as a near win, and change rules |
 | `npm run e2e -- <mode>` | Plays real games in a real browser; see [Testing](#-testing) |
 | `npm run e2e -- live --server <url>` | Plays a game on a real server, such as the backend's live one |
+| `node scripts/live-check.mjs contract` | Checks a real server against our contract, field by field, with no browser; `game` instead plays a whole game on it |
 
 ---
 
@@ -324,7 +325,7 @@ Some measured results: every press shows a response by the next frame (35 ms at 
 | [`docs/06-d3-v1.1-changes.md`](docs/06-d3-v1.1-changes.md) | What changed between D3 v1.0 and v1.1 |
 | [`docs/07-demo-script.md`](docs/07-demo-script.md) | A 10-minute demo, step by step |
 | [`docs/evidence/`](docs/evidence/) | Screenshots and notes behind each result |
-| [`docs/d1`](docs/d1/D1.pdf) · [`docs/d2`](docs/d2/D2.pdf) · [`docs/d3`](docs/d3/D3_v1.1.pdf) · [`docs/d4`](docs/d4/D4.pdf) · [`docs/d5`](docs/d5/D5.pdf) · [`docs/d6`](docs/d6/D6.pdf) | Our course deliverables |
+| [`docs/d1`](docs/d1/D1.pdf) · [`docs/d2`](docs/d2/D2.pdf) · [`docs/d3`](docs/d3/D3_v1.1.pdf) · [`docs/d4`](docs/d4/D4.pdf) · [`docs/d5`](docs/d5/D5.pdf) · [`docs/d6`](docs/d6/D6.pdf) · [`docs/df`](docs/df/DF.pdf) | Our course deliverables |
 
 **Project management:** [meeting notes](docs/meetings/), [Trello board](docs/trello/), [burndown chart](docs/burndown.md), [wireframes](docs/wireframes/) and [requirement notes](docs/requirements/).
 

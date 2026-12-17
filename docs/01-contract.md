@@ -408,8 +408,10 @@ working example of the whole contract. Each decision is written into the section
       browsers from `http://localhost:5173` and `https://ludo-frontend-powerpuffgirls.vercel.app`,
       and a whole start, roll, move and leave passed on it, from this computer and from the
       deployed site (`evidence/live-server-checks.md`).
-- [ ] **The full contract check against LGS 1.3.0** (our D5 task I3). The live server is ahead of
-      this document; see "Decided 2026-11-30" below.
+- [x] **The full contract check against LGS 1.3.0** (our D5 task I3): done 2026-12-16, 53 checks
+      passed (`scripts/live-check.mjs`, `evidence/live-server-checks.md`). The live server is ahead
+      of this document; see "Decided 2026-11-30" below. One difference: it lists `players` in colour
+      order from Red, not seat order from the host; the turn cycle is the same.
 
 ### Decided 2026-11-30: capture before going home
 
@@ -430,7 +432,7 @@ their live server on 2026-11-30). Its name and default are taken from that serve
   play the rule.
 - The live server's 1.3.0 also adds data to `game:event` and a `difficulty` on computer players.
   Clients ignore fields they don't use (§4), so this front end still works with it; the full
-  contract check against 1.3.0 is our D5 task I3.
+  contract check against 1.3.0 passed on 2026-12-16 (our D5 task I3).
 
 ### Decided 2026-11-21
 
